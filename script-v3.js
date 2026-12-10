@@ -29,6 +29,7 @@ const newsSource = document.getElementById('news-source');
 const newsTitle = document.getElementById('news-title');
 const newsSummary = document.getElementById('news-summary');
 const newsTranslation = document.getElementById('news-translation');
+const newsDate = document.getElementById('news-date');
 const progressBar = document.getElementById('progress-bar');
 const loadingOverlay = document.getElementById('loading-overlay');
 const btnNewsSpeak = document.getElementById('btn-news-speak');
@@ -102,9 +103,17 @@ async function showBriefing() {
         div.className = 'briefing-item';
         div.textContent = item.title;
         briefingList.appendChild(div);
-        
+
+        const itemDate = formatNewsDate(item.date);
+        if (itemDate) {
+            const dateEl = document.createElement('span');
+            dateEl.className = 'briefing-date';
+            dateEl.textContent = ` · ${itemDate}`;
+            div.appendChild(dateEl);
+        }
+
         // Adiciona à narração
-        newsText += `${index + 1}: ${item.title}. `;
+        newsText += `${index + 1}: ${item.title}${itemDate ? ` (${itemDate})` : ''}. `;
     });
 
     briefingOverlay.style.display = 'flex';
@@ -222,7 +231,7 @@ async function fetchWeather() {
     } catch (e) { console.error('Erro clima:', e); }
 }
 
-const WAR_NEWS_KEYWORDS = ['guerra', 'guerre', 'conflito', 'war', 'conflict', 'ukraine', 'russia', 'israel', 'irã', 'oriente médio', 'palestina', 'siria'];
+const WAR_NEWS_KEYWORDS = ['guerra', 'guerre', 'conflito', 'war', 'conflict', 'ukraine', 'ucran', 'russia', 'putin', 'israel', 'irã', 'coreia', 'sanção', 'sanções', 'sanctions', 'united states', 'eua', 'otan', 'oriente médio', 'palestina', 'siria'];
 
 function isWarNews(item) {
     const text = `${item.title || ''} ${item.summary || ''}`.toLowerCase();
@@ -250,7 +259,7 @@ async function refreshNews() {
                         image: realImg || `https://picsum.photos/seed/${Math.random()}/1200/800`,
                         hasRealImage: !!realImg,
                         media: video,
-                        date: new Date(item.pubDate || Date.now()),
+                        date: item.pubDate ? new Date(item.pubDate) : null,
                         link: item.link
                     };
                 });
@@ -262,9 +271,14 @@ async function refreshNews() {
     const results = await Promise.all(sources.map(fetchSource));
     const allNews = results.flat().filter(isWarNews);
 
-    if (allNews.length > 0) {
-        allNews.sort((a, b) => b.date - a.date);
-        newsItems = allNews.slice(0, 50);
+    const fiveDaysAgo = Date.now() - (10 * 24 * 60 * 60 * 1000);
+    const recentNews = allNews.filter(item => {
+        return item.date instanceof Date && !isNaN(item.date.getTime()) && item.date.getTime() >= fiveDaysAgo;
+    });
+
+    if (recentNews.length > 0) {
+        recentNews.sort((a, b) => b.date - a.date);
+        newsItems = recentNews.slice(0, 50);
         startCycling();
     }
 }
@@ -315,6 +329,14 @@ async function displayNews(index) {
     container.style.opacity = '0.7';
 
     setTimeout(async () => {
+        newsSource.textContent = item.source;
+        if (newsDate) {
+            newsDate.textContent = formatNewsDate(item.date);
+            newsDate.style.display = newsDate.textContent ? 'inline-flex' : 'none';
+        }
+        newsTitle.textContent = item.title;
+        newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+
         if (item.media) {
             if (item.media.type === 'direct' && newsVideo) {
                 newsVideo.src = item.media.url;
@@ -343,10 +365,6 @@ async function displayNews(index) {
             newsImg.classList.add('ken-burns');
         }
 
-        newsSource.textContent = item.source;
-        newsTitle.textContent = item.title;
-        newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
-
         // Tradução automática para português
         const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
         const translated = await translateText(textToTranslate, 'pt');
@@ -362,6 +380,11 @@ async function displayNews(index) {
         void container.offsetWidth;
         container.classList.add('fade-in');
     }, 400);
+}
+
+function formatNewsDate(date) {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return '';
+    return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function updateClock() {
@@ -442,11 +465,19 @@ async function translateText(text, target = 'pt') {
         if (data && data.responseData && data.responseData.translatedText) {
             return data.responseData.translatedText;
         }
-        return '';
-    } catch (e) {
-        console.error('Erro tradução:', e);
-        return '';
-    }
+    } catch (e) { /* segue para o fallback */ }
+
+    // Fallback: endpoint não-oficial do Google Translate (sem chave)
+    try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
+        const response = await fetchWithTimeout(url, {}, 10000);
+        if (!response.ok) return '';
+        const data = await response.json();
+        if (Array.isArray(data) && data[0] && Array.isArray(data[0][0]) && data[0][0][0]) {
+            return data[0][0][0];
+        }
+    } catch (e) { /* ignora */ }
+    return '';
 }
 
 init();
