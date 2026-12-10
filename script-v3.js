@@ -29,6 +29,7 @@ settings.interval = 25;
 let newsItems = [];
 let currentIndex = 0;
 let progressInterval;
+let displayGeneration = 0;
 
 // Elements
 const newsImg = document.getElementById('news-img');
@@ -358,6 +359,7 @@ function startCycling() {
 }
 
 async function displayNews(index) {
+    const generation = ++displayGeneration;
     const item = newsItems[index];
     if (!item) return;
 
@@ -387,6 +389,7 @@ async function displayNews(index) {
     container.style.opacity = '0.7';
 
     setTimeout(async () => {
+        if (generation !== displayGeneration) return;
         newsSource.textContent = item.source;
         if (newsDate) {
             newsDate.textContent = formatNewsDate(item.date);
@@ -394,20 +397,6 @@ async function displayNews(index) {
         }
         newsTitle.textContent = item.title;
         newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
-
-        // Tradução automática para português
-        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
-        const translated = await translateText(textToTranslate, 'pt');
-        if (translated && newsTranslation) {
-            newsTranslation.textContent = translated;
-            newsTranslation.style.display = 'block';
-        } else if (newsTranslation) {
-            newsTranslation.style.display = 'none';
-        }
-
-        // Tradução do título para português (recurso de tradução)
-        const translatedTitle = await translateText(item.title, 'pt');
-        if (translatedTitle) newsTitle.textContent = translatedTitle;
 
         container.style.opacity = '1';
         container.classList.remove('fade-in');
@@ -432,7 +421,7 @@ async function displayNews(index) {
         } else {
             newsImg.src = item.image;
             if (bgImg) bgImg.src = item.image;
-            bgImg.style.display = 'block';
+            if (bgImg) bgImg.style.display = 'block';
 
             if (item.hasRealImage) {
                 container.classList.add('has-featured-image');
@@ -441,6 +430,23 @@ async function displayNews(index) {
             void newsImg.offsetWidth;
             newsImg.classList.add('ken-burns');
         }
+
+        // Tradução automática para português (título e resumo em paralelo).
+        // Se a ciclagem já avançou, o resultado é descartado para não
+        // sobrescrever a notícia atual com a anterior.
+        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+        const [translated, translatedTitle] = await Promise.all([
+            translateText(textToTranslate, 'pt'),
+            translateText(item.title, 'pt')
+        ]);
+        if (generation !== displayGeneration) return;
+        if (translated && newsTranslation) {
+            newsTranslation.textContent = translated;
+            newsTranslation.style.display = 'block';
+        } else if (newsTranslation) {
+            newsTranslation.style.display = 'none';
+        }
+        if (translatedTitle) newsTitle.textContent = translatedTitle;
     }, 400);
 }
 
@@ -517,14 +523,19 @@ async function fetchWithTimeout(url, options = {}, ms = 10000) {
     }
 }
 
+const translationCache = new Map();
+
 async function translateText(text, target = 'pt') {
     if (!text || text.length === 0) return '';
+    const cacheKey = `${target}:${text}`;
+    if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
     try {
         // MyMemory API: gratuita, sem chave, suporta CORS
         const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${target}`;
         const response = await fetchWithTimeout(url, {}, 10000);
         const data = await response.json();
-        if (data && data.responseData && data.responseData.translatedText) {
+        if (data && data.responseData && data.responseData.translatedText && !data.responseData.translatedText.startsWith('MYMEMORY WARNING')) {
+            translationCache.set(cacheKey, data.responseData.translatedText);
             return data.responseData.translatedText;
         }
     } catch (e) { /* segue para o fallback */ }
@@ -536,6 +547,7 @@ async function translateText(text, target = 'pt') {
         if (!response.ok) return '';
         const data = await response.json();
         if (Array.isArray(data) && data[0] && Array.isArray(data[0][0]) && data[0][0][0]) {
+            translationCache.set(cacheKey, data[0][0][0]);
             return data[0][0][0];
         }
     } catch (e) { /* ignora */ }
