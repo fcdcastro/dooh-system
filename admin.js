@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const adFileInput = document.getElementById('ad-media-file');
     const adFileName = document.getElementById('ad-file-name');
     let uploadedAdMedia = '';
+    let adFileLoading = false;
 
     let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
         interval: 25,
@@ -248,10 +249,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (adFileInput) adFileInput.addEventListener('change', () => {
         const file = adFileInput.files && adFileInput.files[0];
         if (!file) return;
+        // O arquivo vira base64 no localStorage (limite de poucos MB no navegador).
+        // Video grande nao cabe: deve ser hospedado e informado pela URL direta.
+        if (file.size > 3 * 1024 * 1024) {
+            alert('Arquivo muito grande para salvar no navegador (limite de ~3 MB). Para vídeos, hospede o arquivo numa URL pública terminando em .mp4 e cole no campo "URL da imagem ou vídeo".');
+            adFileInput.value = '';
+            uploadedAdMedia = '';
+            return;
+        }
+        adFileLoading = true;
         const reader = new FileReader();
         reader.onload = () => {
             uploadedAdMedia = reader.result;
+            adFileLoading = false;
             if (adFileName) adFileName.textContent = `Arquivo: ${file.name}`;
+        };
+        reader.onerror = () => {
+            adFileLoading = false;
+            uploadedAdMedia = '';
+            alert('Não foi possível ler o arquivo selecionado. Tente uma imagem menor ou informe a URL da mídia.');
         };
         reader.readAsDataURL(file);
     });
@@ -263,12 +279,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const link = document.getElementById('ad-link').value.trim();
         const startsAt = document.getElementById('ad-start').value;
         const endsAt = document.getElementById('ad-end').value;
+        if (adFileLoading) { alert('Aguarde o arquivo terminar de carregar e tente novamente.'); return; }
         if (!client || !media) { alert('Informe o cliente e a URL ou o arquivo da mídia do anúncio.'); return; }
         if (startsAt && endsAt && endsAt < startsAt) { alert('O fim da vigência não pode ser anterior ao início.'); return; }
         settings.ads = settings.ads || [];
         settings.ads.push({ id: 'ad-' + Date.now(), client, title, media, link, startsAt, endsAt });
         ['ad-client', 'ad-title', 'ad-media', 'ad-link', 'ad-start', 'ad-end'].forEach(id => document.getElementById(id).value = '');
         uploadedAdMedia = '';
+        adFileLoading = false;
         if (adFileInput) adFileInput.value = '';
         if (adFileName) adFileName.textContent = '';
         renderAds();
@@ -299,7 +317,12 @@ document.addEventListener('DOMContentLoaded', () => {
             sourceUrls: allSources.filter(s => activeIds.includes(s.id))
         };
 
-        localStorage.setItem('dooh_settings', JSON.stringify(newSettings));
+        try {
+            localStorage.setItem('dooh_settings', JSON.stringify(newSettings));
+        } catch (e) {
+            alert('Não foi possível salvar: o armazenamento deste navegador está cheio. Arquivos grandes (principalmente vídeos enviados do computador) não cabem no navegador — hospede o vídeo numa URL pública terminando em .mp4 e cole no campo de URL do anúncio.');
+            return;
+        }
         alert('Configurações salvas com sucesso!');
     });
 
