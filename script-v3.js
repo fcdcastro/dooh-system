@@ -234,11 +234,47 @@ async function fetchWeather() {
     } catch (e) { console.error('Erro clima:', e); }
 }
 
-const WAR_NEWS_KEYWORDS = ['guerra', 'guerre', 'conflito', 'war', 'conflict', 'ukraine', 'ucran', 'russia', 'putin', 'israel', 'irã', 'coreia', 'sanção', 'sanções', 'sanctions', 'united states', 'eua', 'otan', 'oriente médio', 'palestina', 'siria'];
+// Palavras-chave por categoria (valores configurados no admin.html)
+const CATEGORY_KEYWORDS = {
+    conflitos: ['guerra', 'guerre', 'conflito', 'war', 'conflict', 'ukraine', 'ucran', 'russia', 'putin', 'israel', 'irã', 'coreia', 'sanção', 'sanções', 'sanctions', 'united states', 'eua', 'otan', 'oriente médio', 'palestina', 'siria'],
+    economia: ['economia', 'mercado', 'inflação', 'inflation', 'market', 'economy', 'trade', 'exportação', 'importação', 'fiscal'],
+    saude: ['saúde', 'vacina', 'hospital', 'doença', 'pandemia', 'outbreak', 'health', 'covid', 'gripe', 'câncer'],
+    justica: ['justiça', 'tribunal', 'juiz', 'court', 'justice', 'prisão', 'arrested', 'julgamento', 'trial'],
+    eleicoes: ['eleição', 'eleições', 'election', 'vote', 'voto', 'governo', 'government', 'política', 'politics'],
+    ciencia: ['ciência', 'science', 'pesquisa', 'espaço', 'space', 'nasa', 'cientistas', 'estudo'],
+    cultura: ['cultura', 'arte', 'cinema', 'filme', 'movie', 'exposição', 'art', 'museu'],
+    esportes: ['esporte', 'sports', 'gol', 'goal', 'chpeonato', 'league', 'olympic', 'olímpico'],
+    meioambiente: ['meio ambiente', 'clima', 'environment', 'temperature', 'temperatura', 'emissões', 'climate'],
+    tecnologia: ['tecnologia', 'technology', 'inteligência artificial', 'ai ', 'chip', 'software', 'google', 'apple'],
+    viagens: ['viagem', 'viagens', 'travel', 'turismo', 'tourism', 'voo', 'flight', 'hotel'],
+    gastronomia: ['gastronomia', 'culinária', 'receita', 'food', 'restaurante', 'chef'],
+    financas: ['finanças', 'investimento', 'investment', 'bolsa', 'stocks', 'dólar', 'euro', 'banco central'],
+    casa: ['casa', 'imóvel', 'housing', 'home', 'construção', 'construction', 'aluguel'],
+    mobilidade: ['transporte', 'transport', 'trânsito', 'carros', 'cars', 'veículo', 'vehicle'],
+    banca: ['banca', 'bancos', 'banks', 'crédito', 'credit', 'empréstimo', 'loan', 'financ'],
+    musica: ['música', 'music', 'álbum', 'album', 'cantor', 'show', 'festival'],
+    imprensa: ['imprensa', 'press', 'jornal', 'news', 'mídia', 'media', 'jornalista'],
+    resgate: ['resgate', 'rescue', 'terremoto', 'earthquake', 'inundação', 'flood', 'incêndio', 'wildfire', 'desastre'],
+    aventura: ['aventura', 'adventure', 'expedição', 'mountain', 'montanha', 'outdoor']
+};
 
-function isWarNews(item) {
+function getActiveKeywords() {
+    const categories = settings.activeCategories && settings.activeCategories.length > 0
+        ? settings.activeCategories
+        : ['conflitos'];
+    const keywords = [];
+    categories.forEach(cat => {
+        const list = CATEGORY_KEYWORDS[cat];
+        if (list) keywords.push(...list);
+    });
+    return keywords;
+}
+
+function isAllowedNews(item) {
+    const keywords = getActiveKeywords();
+    if (keywords.length === 0) return true;
     const text = `${item.title || ''} ${item.summary || ''}`.toLowerCase();
-    return WAR_NEWS_KEYWORDS.some(k => text.includes(k.toLowerCase()));
+    return keywords.some(k => text.includes(k.toLowerCase()));
 }
 
 async function refreshNews() {
@@ -275,7 +311,7 @@ async function refreshNews() {
     };
 
     const results = await Promise.all(sources.map(fetchSource));
-    const allNews = results.flat().filter(isWarNews);
+    const allNews = results.flat().filter(isAllowedNews);
 
     const fiveDaysAgo = Date.now() - (10 * 24 * 60 * 60 * 1000);
     const recentNews = allNews.filter(item => {

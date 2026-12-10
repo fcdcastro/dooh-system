@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
         weatherKey: HARDCODED_WEATHER_KEY,
         activeSources: DEFAULT_SOURCES.map(s => s.id),
         customSources: [],
+        activeCategories: ['conflitos'],
         sourceUrls: DEFAULT_SOURCES
     };
 
@@ -39,6 +40,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('news-interval').value = settings.interval;
     document.getElementById('weather-city-input').value = settings.weatherCity;
     document.getElementById('weather-api-key').value = settings.weatherKey || HARDCODED_WEATHER_KEY;
+
+    // Initialize category checkboxes
+    const savedCategories = settings.activeCategories || ['conflitos'];
+    document.querySelectorAll('.news-category').forEach(cb => {
+        cb.checked = savedCategories.includes(cb.value);
+    });
 
     function createSourceItem(source, isCustom) {
         const item = document.createElement('div');
@@ -162,12 +169,17 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(s => document.getElementById(`source-${s.id}`).checked)
             .map(s => s.id);
 
+        const activeCategories = Array.from(document.querySelectorAll('.news-category'))
+            .filter(cb => cb.checked)
+            .map(cb => cb.value);
+
         const newSettings = {
             interval: parseInt(document.getElementById('news-interval').value),
             weatherCity: document.getElementById('weather-city-input').value,
             weatherKey: document.getElementById('weather-api-key').value,
             activeSources: activeIds,
             customSources: settings.customSources || [],
+            activeCategories: activeCategories,
             sourceUrls: allSources.filter(s => activeIds.includes(s.id))
         };
 
