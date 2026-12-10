@@ -38,7 +38,19 @@ const SOURCE_CATEGORIES = [
             { id: 'reuters-video', name: 'Reuters — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ' },
             { id: 'sky-news-video', name: 'Sky News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCkFclpi8U9VJjfxLYoms7Aw' },
             { id: 'dw-news-video', name: 'DW News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCbbS1GE942k3UVqpLklyhIA' },
-            { id: 'aljazeera-video', name: 'Al Jazeera — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfiwzLy-8yKzIbsmZTzxDgw' }
+            { id: 'aljazeera-video', name: 'Al Jazeera — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfiwzLy-8yKzIbsmZTzxDgw' },
+            { id: 'euronews-video', name: 'Euronews — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSrZ3UV4jOidv8ppoVuvW9Q' },
+            { id: 'france24-video', name: 'France 24 — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCQfwfsi5VrQ8yKZ-UWmAEFg' },
+            { id: 'nhk-video', name: 'NHK World — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSPEjw8F2nQDtmUKPFNF7_A' },
+            { id: 'abc-news-video', name: 'ABC News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCBi2mrWuNuyYy4gbM6fU18Q' },
+            { id: 'cnn-video', name: 'CNN — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCupvZG-5ko_eiXAupbDfxWw' },
+            { id: 'bloomberg-video', name: 'Bloomberg Originals — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCYWpWVSfndpbq1dDsWVslzA' },
+            { id: 'newsflare-video', name: 'Newsflare — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCzSSoloGEz10HALUAbYhngQ' },
+            { id: 'trt-world-video', name: 'TRT World — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC7fWeaHhqgM4Ry-RMpM2YYw' },
+            { id: 'cna-video', name: 'CNA — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC83jt4dlz1Gjl58fzQrrKZg' },
+            { id: 'cnn-brasil-video', name: 'CNN Brasil — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvdwhh_fDyWccR42-rReZLw' },
+            { id: 'tv-brasil-video', name: 'TV Brasil — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSv9d0kQegylHWpP83jWSQg' },
+            { id: 'uol-video', name: 'UOL — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCVFbXI6Gu8U2f9Gjtxw4A-Q' }
         ]
     }
 ];
