@@ -6,7 +6,7 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
     interval: 25,
     weatherCity: 'Rio de Janeiro',
     weatherKey: HARDCODED_WEATHER_KEY,
-    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international', 'reuters-world', 'agencia-brasil', 'noticias-argentinas', 'prensa-latina', 'tass', 'press-association'],
+    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international', 'reuters-world', 'agencia-brasil', 'noticias-argentinas', 'prensa-latina', 'tass', 'press-association', 'espn-brasil', 'esporte-news-mundo', 'maquina-do-esporte'],
         sourceUrls: [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
@@ -20,7 +20,10 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
             { id: 'noticias-argentinas', name: 'Noticias Argentinas', url: 'https://noticiasargentinas.com/' },
             { id: 'prensa-latina', name: 'Prensa Latina', url: 'https://www.prensa-latina.cu/' },
             { id: 'tass', name: 'TASS', url: 'https://tass.com/rss/v2.xml' },
-            { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' }
+            { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' },
+            { id: 'espn-brasil', name: 'ESPN Brasil', url: 'https://www.espn.com.br/espn/rss/news' },
+            { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
+            { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
         ]
 };
 settings.interval = 25;
@@ -254,7 +257,7 @@ const CATEGORY_KEYWORDS = {
     eleicoes: ['eleição', 'eleições', 'election', 'vote', 'voto', 'governo', 'government', 'política', 'politics'],
     ciencia: ['ciência', 'science', 'pesquisa', 'espaço', 'space', 'nasa', 'cientistas', 'estudo'],
     cultura: ['cultura', 'arte', 'cinema', 'filme', 'movie', 'exposição', 'art', 'museu'],
-    esportes: ['esporte', 'sports', 'gol', 'goal', 'chpeonato', 'league', 'olympic', 'olímpico'],
+    esportes: ['esport', 'sports', 'gol', 'goal', 'campeonato', 'copa', 'liga', 'league', 'futebol', 'olympic', 'olímpico', 'partida', 'treinador', 'medalha'],
     meioambiente: ['meio ambiente', 'clima', 'environment', 'temperature', 'temperatura', 'emissões', 'climate'],
     tecnologia: ['tecnologia', 'technology', 'inteligência artificial', 'ai ', 'chip', 'software', 'google', 'apple'],
     viagens: ['viagem', 'viagens', 'travel', 'turismo', 'tourism', 'voo', 'flight', 'hotel'],
@@ -299,7 +302,10 @@ async function refreshNews() {
         { id: 'noticias-argentinas', name: 'Noticias Argentinas', url: 'https://noticiasargentinas.com/' },
         { id: 'prensa-latina', name: 'Prensa Latina', url: 'https://www.prensa-latina.cu/' },
         { id: 'tass', name: 'TASS', url: 'https://tass.com/rss/v2.xml' },
-        { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' }
+        { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' },
+        { id: 'espn-brasil', name: 'ESPN Brasil', url: 'https://www.espn.com.br/espn/rss/news' },
+        { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
+        { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
     ];
 
     const fetchSource = async (source) => {

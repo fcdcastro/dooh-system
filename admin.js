@@ -19,6 +19,15 @@ const SOURCE_CATEGORIES = [
             { id: 'tass', name: 'TASS', url: 'https://tass.com/rss/v2.xml' },
             { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' }
         ]
+    },
+    {
+        id: 'esportes',
+        label: '⚽ Esportes',
+        sources: [
+            { id: 'espn-brasil', name: 'ESPN Brasil', url: 'https://www.espn.com.br/espn/rss/news' },
+            { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
+            { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
+        ]
     }
 ];
 
