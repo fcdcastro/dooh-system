@@ -337,6 +337,21 @@ async function displayNews(index) {
         newsTitle.textContent = item.title;
         newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
 
+        // Tradução automática para português
+        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+        const translated = await translateText(textToTranslate, 'pt');
+        if (translated && newsTranslation) {
+            newsTranslation.textContent = translated;
+            newsTranslation.style.display = 'block';
+        } else if (newsTranslation) {
+            newsTranslation.style.display = 'none';
+        }
+
+        container.style.opacity = '1';
+        container.classList.remove('fade-in');
+        void container.offsetWidth;
+        container.classList.add('fade-in');
+
         if (item.media) {
             if (item.media.type === 'direct' && newsVideo) {
                 newsVideo.src = item.media.url;
@@ -364,21 +379,6 @@ async function displayNews(index) {
             void newsImg.offsetWidth;
             newsImg.classList.add('ken-burns');
         }
-
-        // Tradução automática para português
-        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
-        const translated = await translateText(textToTranslate, 'pt');
-        if (translated && newsTranslation) {
-            newsTranslation.textContent = translated;
-            newsTranslation.style.display = 'block';
-        } else if (newsTranslation) {
-            newsTranslation.style.display = 'none';
-        }
-
-        container.style.opacity = '1';
-        container.classList.remove('fade-in');
-        void container.offsetWidth;
-        container.classList.add('fade-in');
     }, 400);
 }
 

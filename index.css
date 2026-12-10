@@ -290,7 +290,11 @@ body {
     justify-content: center;
     color: #fff;
     text-decoration: none;
-    padding: 12px;
+    padding: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.4);
     opacity: 0.8;
 }
 
