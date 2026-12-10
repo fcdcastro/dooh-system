@@ -6,7 +6,7 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
     interval: 25,
     weatherCity: 'Rio de Janeiro',
     weatherKey: HARDCODED_WEATHER_KEY,
-    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international'],
+    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international', 'reuters-world', 'agencia-brasil', 'noticias-argentinas', 'prensa-latina', 'tass', 'press-association'],
         sourceUrls: [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
@@ -14,7 +14,13 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
             { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
             { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' },
             { id: 'nytimes-world', name: 'NY Times - Mundo', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
-            { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' }
+            { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' },
+            { id: 'reuters-world', name: 'Reuters - Mundo', url: 'https://feeds.reuters.com/reuters/worldNews' },
+            { id: 'agencia-brasil', name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss.xml' },
+            { id: 'noticias-argentinas', name: 'Noticias Argentinas', url: 'https://noticiasargentinas.com/' },
+            { id: 'prensa-latina', name: 'Prensa Latina', url: 'https://www.prensa-latina.cu/' },
+            { id: 'tass', name: 'TASS', url: 'https://tass.com/rss/v2.xml' },
+            { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' }
         ]
 };
 settings.interval = 25;
@@ -286,7 +292,13 @@ async function refreshNews() {
         { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
         { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' },
         { id: 'nytimes-world', name: 'NY Times - Mundo', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
-        { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' }
+        { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' },
+        { id: 'reuters-world', name: 'Reuters - Mundo', url: 'https://feeds.reuters.com/reuters/worldNews' },
+        { id: 'agencia-brasil', name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss.xml' },
+        { id: 'noticias-argentinas', name: 'Noticias Argentinas', url: 'https://noticiasargentinas.com/' },
+        { id: 'prensa-latina', name: 'Prensa Latina', url: 'https://www.prensa-latina.cu/' },
+        { id: 'tass', name: 'TASS', url: 'https://tass.com/rss/v2.xml' },
+        { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' }
     ];
 
     const fetchSource = async (source) => {
@@ -392,6 +404,10 @@ async function displayNews(index) {
         } else if (newsTranslation) {
             newsTranslation.style.display = 'none';
         }
+
+        // Tradução do título para português (recurso de tradução)
+        const translatedTitle = await translateText(item.title, 'pt');
+        if (translatedTitle) newsTitle.textContent = translatedTitle;
 
         container.style.opacity = '1';
         container.classList.remove('fade-in');
