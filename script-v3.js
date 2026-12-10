@@ -38,6 +38,10 @@ const loadingOverlay = document.getElementById('loading-overlay');
 const btnNewsSpeak = document.getElementById('btn-news-speak');
 if (btnNewsSpeak) btnNewsSpeak.addEventListener('click', speakCurrentNewsInEnglish);
 
+// Ícone de configurações: impede que o clique abra também a notícia (container.onclick)
+const configIcon = document.getElementById('config-icon');
+if (configIcon) configIcon.addEventListener('click', (event) => event.stopPropagation());
+
 async function init() {
     console.log('Iniciando DOOH News Dashboard...');
     
