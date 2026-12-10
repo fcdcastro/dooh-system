@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ads.forEach(ad => {
             const item = document.createElement('div');
             item.className = 'ad-item';
-            const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(ad.media || '') || (ad.media || '').startsWith('data:video');
+            const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(ad.media || '') || (ad.media || '').startsWith('data:video') || /(?:youtube\.com|youtu\.be)/.test(ad.media || '');
             if (isVideo) {
                 const thumb = document.createElement('div');
                 thumb.className = 'ad-thumb-video';

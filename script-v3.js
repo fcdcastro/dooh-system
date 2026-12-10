@@ -303,7 +303,9 @@ function getActiveAds() {
 }
 
 function adToItem(ad) {
-    const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(ad.media) || String(ad.media).startsWith('data:video');
+    const media = String(ad.media || '');
+    const ytMatch = media.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    const isVideo = !!ytMatch || /\.(mp4|webm|mov)(\?|#|$)/i.test(media) || media.startsWith('data:video');
     return {
         isAd: true,
         title: ad.title || ad.client,
@@ -312,8 +314,8 @@ function adToItem(ad) {
         date: null,
         image: isVideo ? '' : ad.media,
         hasRealImage: !isVideo,
-        media: isVideo ? { type: 'direct', url: ad.media } : null,
-        link: ad.link || ''
+        media: ytMatch ? { type: 'youtube', id: ytMatch[1] } : (isVideo ? { type: 'direct', url: ad.media } : null),
+        link: ad.link || (ytMatch ? `https://www.youtube.com/watch?v=${ytMatch[1]}` : '')
     };
 }
 
