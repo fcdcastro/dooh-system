@@ -10,23 +10,6 @@ const SOURCE_CATEGORIES = [
             { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
             { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' }
         ]
-    },
-    {
-        id: 'estados-unidos',
-        label: '🇺🇸 Estados Unidos',
-        sources: [
-            { id: 'cnn-us', name: 'CNN - EUA', url: 'http://rss.cnn.com/rss/cnn_us.rss' },
-            { id: 'npr', name: 'NPR - EUA', url: 'https://feeds.npr.org/1001/rss.xml' }
-        ]
-    },
-    {
-        id: 'europa',
-        label: '🇪🇺 Europa',
-        sources: [
-            { id: 'guardian-world', name: 'The Guardian - Mundo', url: 'https://www.theguardian.com/world/rss' },
-            { id: 'euronews', name: 'Euronews - Europa', url: 'https://pt.euronews.com/rss?level=vertical&name=news' },
-            { id: 'elpais', name: 'El País - Mundo', url: 'https://brasil.elpais.com/rss/brasil/portada.xml' }
-        ]
     }
 ];
 
@@ -41,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const testTTSBtn = document.getElementById('test-tts');
 
     let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
-        interval: 15,
+        interval: 25,
         weatherCity: 'Rio de Janeiro',
         weatherKey: HARDCODED_WEATHER_KEY,
         activeSources: DEFAULT_SOURCES.map(s => s.id),

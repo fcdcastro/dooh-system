@@ -3,23 +3,18 @@ const HARDCODED_WEATHER_KEY = '70ade7bd675907645ae4a62fe903f525';
 
 // Configuration State
 let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
-    interval: 15,
+    interval: 25,
     weatherCity: 'Rio de Janeiro',
     weatherKey: HARDCODED_WEATHER_KEY,
-    activeSources: ['mdic-comercio', 'valor-comercio', 'wto-news', 'gnews-comex', 'gnews-balanca', 'gnews-tarifas', 'gnews-agro-export', 'exame-comercio'],
+    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw'],
         sourceUrls: [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
             { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
-            { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
-            { id: 'guardian-world', name: 'The Guardian - Mundo', url: 'https://www.theguardian.com/world/rss' },
-            { id: 'cnn-us', name: 'CNN - EUA', url: 'http://rss.cnn.com/rss/cnn_us.rss' },
-            { id: 'npr', name: 'NPR - EUA', url: 'https://feeds.npr.org/1001/rss.xml' },
-            { id: 'euronews', name: 'Euronews - Europa', url: 'https://pt.euronews.com/rss?level=vertical&name=news' },
-            { id: 'elpais', name: 'El País - Mundo', url: 'https://brasil.elpais.com/rss/brasil/portada.xml' }
+            { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' }
         ]
 };
-settings.interval = 15;
+settings.interval = 25;
 
 // State Variables
 let newsItems = [];
@@ -201,6 +196,13 @@ async function fetchWeather() {
     } catch (e) { console.error('Erro clima:', e); }
 }
 
+const WAR_NEWS_KEYWORDS = ['guerra', 'guerre', 'conflito', 'war', 'conflict', 'ukraine', 'russia', 'israel', 'irã', 'oriente médio', 'palestina', 'siria'];
+
+function isWarNews(item) {
+    const text = `${item.title || ''} ${item.summary || ''}`.toLowerCase();
+    return WAR_NEWS_KEYWORDS.some(k => text.includes(k.toLowerCase()));
+}
+
 async function refreshNews() {
     const sources = settings.sourceUrls && settings.sourceUrls.length > 0 ? settings.sourceUrls : [
         { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' }
@@ -232,7 +234,7 @@ async function refreshNews() {
     };
 
     const results = await Promise.all(sources.map(fetchSource));
-    const allNews = results.flat();
+    const allNews = results.flat().filter(isWarNews);
 
     if (allNews.length > 0) {
         allNews.sort((a, b) => b.date - a.date);
