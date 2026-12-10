@@ -8,7 +8,8 @@ const SOURCE_CATEGORIES = [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
             { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
-            { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' }
+            { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
+            { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' }
         ]
     }
 ];
