@@ -40,6 +40,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewPlayerBtn = document.getElementById('view-player');
     const addSourceBtn = document.getElementById('add-source');
     const testTTSBtn = document.getElementById('test-tts');
+    const adsList = document.getElementById('ads-list');
+    const addAdBtn = document.getElementById('add-ad');
+    const adFileInput = document.getElementById('ad-media-file');
+    const adFileName = document.getElementById('ad-file-name');
+    let uploadedAdMedia = '';
 
     let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
         interval: 25,
@@ -47,6 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
         weatherKey: HARDCODED_WEATHER_KEY,
         activeSources: DEFAULT_SOURCES.map(s => s.id),
         customSources: [],
+        ads: [],
+        adEvery: 4,
         activeCategories: ['conflitos'],
         sourceUrls: DEFAULT_SOURCES
     };
@@ -55,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('news-interval').value = settings.interval;
     document.getElementById('weather-city-input').value = settings.weatherCity;
     document.getElementById('weather-api-key').value = settings.weatherKey || HARDCODED_WEATHER_KEY;
+    document.getElementById('ad-every').value = settings.adEvery || 4;
 
     // Initialize category checkboxes
     const savedCategories = settings.activeCategories || ['conflitos'];
@@ -177,6 +185,97 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Publicidades de clientes
+    function adPeriodText(ad) {
+        const now = Date.now();
+        let status = ' · ativo';
+        if (ad.startsAt && now < new Date(ad.startsAt + 'T00:00:00').getTime()) status = ' · ainda não iniciou';
+        else if (ad.endsAt && now > new Date(ad.endsAt + 'T23:59:59').getTime()) status = ' · encerrado';
+        const fmt = (d) => d ? d.split('-').reverse().join('/') : '';
+        return `${fmt(ad.startsAt) || 'imediato'} até ${fmt(ad.endsAt) || 'sem fim'}${status}`;
+    }
+
+    function renderAds() {
+        if (!adsList) return;
+        adsList.innerHTML = '';
+        const ads = settings.ads || [];
+        if (ads.length === 0) {
+            const p = document.createElement('p');
+            p.style.color = 'var(--text-secondary)';
+            p.textContent = 'Nenhum anúncio cadastrado.';
+            adsList.appendChild(p);
+            return;
+        }
+        ads.forEach(ad => {
+            const item = document.createElement('div');
+            item.className = 'ad-item';
+            const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(ad.media || '') || (ad.media || '').startsWith('data:video');
+            if (isVideo) {
+                const thumb = document.createElement('div');
+                thumb.className = 'ad-thumb-video';
+                thumb.textContent = '🎬 Vídeo';
+                item.appendChild(thumb);
+            } else {
+                const img = document.createElement('img');
+                img.src = ad.media;
+                img.alt = ad.client;
+                item.appendChild(img);
+            }
+            const info = document.createElement('div');
+            info.style.flex = '1';
+            const name = document.createElement('div');
+            name.textContent = ad.client + (ad.title ? ` — ${ad.title}` : '');
+            name.style.fontWeight = '700';
+            const period = document.createElement('div');
+            period.textContent = adPeriodText(ad);
+            period.style.fontSize = '13px';
+            period.style.color = 'var(--text-secondary)';
+            info.appendChild(name);
+            info.appendChild(period);
+            item.appendChild(info);
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '×';
+            delBtn.style.cssText = 'background: transparent; border: none; color: #ff4444; font-size: 24px; cursor: pointer;';
+            delBtn.onclick = () => {
+                settings.ads = (settings.ads || []).filter(a => a.id !== ad.id);
+                renderAds();
+            };
+            item.appendChild(delBtn);
+            adsList.appendChild(item);
+        });
+    }
+
+    if (adFileInput) adFileInput.addEventListener('change', () => {
+        const file = adFileInput.files && adFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            uploadedAdMedia = reader.result;
+            if (adFileName) adFileName.textContent = `Arquivo: ${file.name}`;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (addAdBtn) addAdBtn.addEventListener('click', () => {
+        const client = document.getElementById('ad-client').value.trim();
+        const title = document.getElementById('ad-title').value.trim();
+        const media = document.getElementById('ad-media').value.trim() || uploadedAdMedia;
+        const link = document.getElementById('ad-link').value.trim();
+        const startsAt = document.getElementById('ad-start').value;
+        const endsAt = document.getElementById('ad-end').value;
+        if (!client || !media) { alert('Informe o cliente e a URL ou o arquivo da mídia do anúncio.'); return; }
+        if (startsAt && endsAt && endsAt < startsAt) { alert('O fim da vigência não pode ser anterior ao início.'); return; }
+        settings.ads = settings.ads || [];
+        settings.ads.push({ id: 'ad-' + Date.now(), client, title, media, link, startsAt, endsAt });
+        ['ad-client', 'ad-title', 'ad-media', 'ad-link', 'ad-start', 'ad-end'].forEach(id => document.getElementById(id).value = '');
+        uploadedAdMedia = '';
+        if (adFileInput) adFileInput.value = '';
+        if (adFileName) adFileName.textContent = '';
+        renderAds();
+    });
+
+    renderAds();
+
     // Save Settings
     saveBtn.addEventListener('click', () => {
         const allSources = [...DEFAULT_SOURCES, ...(settings.customSources || [])];
@@ -194,6 +293,8 @@ document.addEventListener('DOMContentLoaded', () => {
             weatherKey: document.getElementById('weather-api-key').value,
             activeSources: activeIds,
             customSources: settings.customSources || [],
+            ads: settings.ads || [],
+            adEvery: parseInt(document.getElementById('ad-every').value) || 4,
             activeCategories: activeCategories,
             sourceUrls: allSources.filter(s => activeIds.includes(s.id))
         };

@@ -54,6 +54,59 @@
     </div>
 
     <div class="admin-card">
+        <h2>Publicidades de Clientes</h2>
+        <p style="margin-bottom: 20px; color: var(--text-secondary);">Cadastre anúncios de clientes. Eles são
+            intercalados automaticamente entre as notícias, respeitando o período de vigência.</p>
+
+        <div class="form-group">
+            <label>Exibir 1 anúncio a cada quantas notícias?</label>
+            <input type="number" id="ad-every" class="form-control" value="4" min="1" style="max-width: 200px;">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="form-group">
+                <label>Cliente *</label>
+                <input type="text" id="ad-client" class="form-control" placeholder="Nome do cliente (ex: Padaria do Zé)">
+            </div>
+            <div class="form-group">
+                <label>Chamada do anúncio (opcional)</label>
+                <input type="text" id="ad-title" class="form-control" placeholder="Texto curto exibido sobre a arte">
+            </div>
+            <div class="form-group">
+                <label>URL da imagem ou vídeo</label>
+                <input type="text" id="ad-media" class="form-control" placeholder="https://... (.jpg, .png ou .mp4)">
+            </div>
+            <div class="form-group">
+                <label>...ou enviar arquivo deste computador</label>
+                <input type="file" id="ad-media-file" class="form-control" accept="image/*,video/*">
+                <span id="ad-file-name" style="font-size: 13px; color: var(--text-secondary);"></span>
+            </div>
+            <div class="form-group">
+                <label>Link ao clicar (opcional)</label>
+                <input type="text" id="ad-link" class="form-control" placeholder="https://www.cliente.com.br">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label>Início da vigência</label>
+                    <input type="date" id="ad-start" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Fim da vigência</label>
+                    <input type="date" id="ad-end" class="form-control">
+                </div>
+            </div>
+        </div>
+        <button id="add-ad" class="btn-primary" style="padding: 16px;">Adicionar Anúncio</button>
+        <p style="margin-top: 12px; font-size: 13px; color: var(--text-secondary);">Arte recomendada em 1920×1080
+            (16:9). Arquivo enviado fica salvo somente neste navegador; para usar em outra tela, hospede a imagem/vídeo
+            numa URL pública e cole acima.</p>
+
+        <div id="ads-list" style="margin-top: 20px;">
+            <!-- Dinâmico via JS -->
+        </div>
+    </div>
+
+    <div class="admin-card">
         <h2>Categorias de Notícias</h2>
         <p style="margin-bottom: 20px; color: var(--text-secondary);">Selecione o tipo de notícias que deseja acompanhar.</p>
         <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">

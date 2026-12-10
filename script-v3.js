@@ -43,6 +43,7 @@ const newsTitle = document.getElementById('news-title');
 const newsSummary = document.getElementById('news-summary');
 const newsTranslation = document.getElementById('news-translation');
 const newsDate = document.getElementById('news-date');
+const newsAdBadge = document.getElementById('news-ad-badge');
 const progressBar = document.getElementById('progress-bar');
 const loadingOverlay = document.getElementById('loading-overlay');
 const btnNewsSpeak = document.getElementById('btn-news-speak');
@@ -178,7 +179,7 @@ function speakCurrentNewsInEnglish() {
     }
     if (newsItems.length === 0) return;
     const item = newsItems[currentIndex];
-    if (!item) return;
+    if (!item || item.isAd) return;
     const text = `${item.title}. ${item.summary}`;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
@@ -291,6 +292,49 @@ function isAllowedNews(item) {
     return keywords.some(k => text.includes(k.toLowerCase()));
 }
 
+function getActiveAds() {
+    const now = Date.now();
+    return (settings.ads || []).filter(ad => {
+        if (!ad || !ad.media) return false;
+        if (ad.startsAt && now < new Date(ad.startsAt + 'T00:00:00').getTime()) return false;
+        if (ad.endsAt && now > new Date(ad.endsAt + 'T23:59:59').getTime()) return false;
+        return true;
+    });
+}
+
+function adToItem(ad) {
+    const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(ad.media) || String(ad.media).startsWith('data:video');
+    return {
+        isAd: true,
+        title: ad.title || ad.client,
+        summary: ad.title ? ad.client : '',
+        source: ad.client,
+        date: null,
+        image: isVideo ? '' : ad.media,
+        hasRealImage: !isVideo,
+        media: isVideo ? { type: 'direct', url: ad.media } : null,
+        link: ad.link || ''
+    };
+}
+
+function buildPlaylist(items) {
+    const ads = getActiveAds();
+    if (ads.length === 0) return items;
+    let every = parseInt(settings.adEvery) || 4;
+    if (every < 1) every = 4;
+    const playlist = [];
+    let adIndex = 0;
+    items.forEach((item, idx) => {
+        playlist.push(item);
+        if ((idx + 1) % every === 0) {
+            playlist.push(adToItem(ads[adIndex % ads.length]));
+            adIndex++;
+        }
+    });
+    if (playlist.length === 0) ads.forEach(ad => playlist.push(adToItem(ad)));
+    return playlist;
+}
+
 async function refreshNews() {
     const sources = settings.sourceUrls && settings.sourceUrls.length > 0 ? settings.sourceUrls : [
         { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
@@ -341,15 +385,16 @@ async function refreshNews() {
         return item.date instanceof Date && !isNaN(item.date.getTime()) && item.date.getTime() >= fiveDaysAgo;
     });
 
-    if (recentNews.length > 0) {
-        recentNews.sort((a, b) => b.date - a.date);
-        newsItems = recentNews.slice(0, 50);
+    recentNews.sort((a, b) => b.date - a.date);
+    newsItems = buildPlaylist(recentNews.slice(0, 50));
+    if (newsItems.length > 0) {
         startCycling();
     }
 }
 
 function startCycling() {
     if (progressInterval) clearInterval(progressInterval);
+    if (currentIndex >= newsItems.length) currentIndex = 0;
     displayNews(currentIndex);
     let timeLeft = settings.interval;
     progressInterval = setInterval(() => {
@@ -401,6 +446,7 @@ async function displayNews(index) {
             newsDate.textContent = formatNewsDate(item.date);
             newsDate.style.display = newsDate.textContent ? 'inline-flex' : 'none';
         }
+        if (newsAdBadge) newsAdBadge.style.display = item.isAd ? 'inline-flex' : 'none';
         newsTitle.textContent = item.title;
         newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
 
@@ -439,20 +485,22 @@ async function displayNews(index) {
 
         // Tradução automática para português (título e resumo em paralelo).
         // Se a ciclagem já avançou, o resultado é descartado para não
-        // sobrescrever a notícia atual com a anterior.
-        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
-        const [translated, translatedTitle] = await Promise.all([
-            translateText(textToTranslate, 'pt'),
-            translateText(item.title, 'pt')
-        ]);
-        if (generation !== displayGeneration) return;
-        if (translated && newsTranslation) {
-            newsTranslation.textContent = translated;
-            newsTranslation.style.display = 'block';
-        } else if (newsTranslation) {
-            newsTranslation.style.display = 'none';
+        // sobrescrever a notícia atual com a anterior. Anúncios não são traduzidos.
+        if (!item.isAd) {
+            const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+            const [translated, translatedTitle] = await Promise.all([
+                translateText(textToTranslate, 'pt'),
+                translateText(item.title, 'pt')
+            ]);
+            if (generation !== displayGeneration) return;
+            if (translated && newsTranslation) {
+                newsTranslation.textContent = translated;
+                newsTranslation.style.display = 'block';
+            } else if (newsTranslation) {
+                newsTranslation.style.display = 'none';
+            }
+            if (translatedTitle) newsTitle.textContent = translatedTitle;
         }
-        if (translatedTitle) newsTitle.textContent = translatedTitle;
     }, 400);
 }
 
