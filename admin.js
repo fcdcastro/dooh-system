@@ -9,7 +9,9 @@ const SOURCE_CATEGORIES = [
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
             { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
             { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
-            { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' }
+            { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' },
+            { id: 'nytimes-world', name: 'NY Times - Mundo', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
+            { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' }
         ]
     }
 ];

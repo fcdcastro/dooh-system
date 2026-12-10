@@ -6,13 +6,15 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
     interval: 25,
     weatherCity: 'Rio de Janeiro',
     weatherKey: HARDCODED_WEATHER_KEY,
-    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt'],
+    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international'],
         sourceUrls: [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
             { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
             { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
-            { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' }
+            { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' },
+            { id: 'nytimes-world', name: 'NY Times - Mundo', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
+            { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' }
         ]
 };
 settings.interval = 25;
@@ -242,7 +244,9 @@ function isWarNews(item) {
 async function refreshNews() {
     const sources = settings.sourceUrls && settings.sourceUrls.length > 0 ? settings.sourceUrls : [
         { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
-        { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' }
+        { id: 'euronews-pt', name: 'Euronews - Portugal', url: 'https://pt.euronews.com/rss' },
+        { id: 'nytimes-world', name: 'NY Times - Mundo', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
+        { id: 'ap-international', name: 'AP - Internacional', url: 'https://flipboard.com/@associatedpress/international-news-miluvhmaz.rss' }
     ];
 
     const fetchSource = async (source) => {
