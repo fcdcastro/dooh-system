@@ -28,6 +28,18 @@ const SOURCE_CATEGORIES = [
             { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
             { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
         ]
+    },
+    {
+        id: 'video',
+        label: '🎬 Vídeo (YouTube)',
+        sources: [
+            { id: 'bbc-news-video', name: 'BBC News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA' },
+            { id: 'ap-video', name: 'Associated Press — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA' },
+            { id: 'reuters-video', name: 'Reuters — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ' },
+            { id: 'sky-news-video', name: 'Sky News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCkFclpi8U9VJjfxLYoms7Aw' },
+            { id: 'dw-news-video', name: 'DW News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCbbS1GE942k3UVqpLklyhIA' },
+            { id: 'aljazeera-video', name: 'Al Jazeera — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfiwzLy-8yKzIbsmZTzxDgw' }
+        ]
     }
 ];
 

@@ -6,7 +6,7 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
     interval: 25,
     weatherCity: 'Rio de Janeiro',
     weatherKey: HARDCODED_WEATHER_KEY,
-    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international', 'reuters-world', 'agencia-brasil', 'noticias-argentinas', 'prensa-latina', 'tass', 'press-association', 'espn-brasil', 'esporte-news-mundo', 'maquina-do-esporte'],
+    activeSources: ['bbc-world', 'aljazeera', 'france24', 'dw', 'euronews-pt', 'nytimes-world', 'ap-international', 'reuters-world', 'agencia-brasil', 'noticias-argentinas', 'prensa-latina', 'tass', 'press-association', 'espn-brasil', 'esporte-news-mundo', 'maquina-do-esporte', 'bbc-news-video', 'ap-video', 'reuters-video', 'sky-news-video', 'dw-news-video', 'aljazeera-video'],
         sourceUrls: [
             { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
             { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
@@ -23,7 +23,13 @@ let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
             { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' },
             { id: 'espn-brasil', name: 'ESPN Brasil', url: 'https://www.espn.com.br/espn/rss/news' },
             { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
-            { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
+            { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' },
+            { id: 'bbc-news-video', name: 'BBC News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA' },
+            { id: 'ap-video', name: 'Associated Press — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA' },
+            { id: 'reuters-video', name: 'Reuters — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ' },
+            { id: 'sky-news-video', name: 'Sky News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCkFclpi8U9VJjfxLYoms7Aw' },
+            { id: 'dw-news-video', name: 'DW News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCbbS1GE942k3UVqpLklyhIA' },
+            { id: 'aljazeera-video', name: 'Al Jazeera — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfiwzLy-8yKzIbsmZTzxDgw' }
         ]
 };
 settings.interval = 25;
@@ -351,7 +357,13 @@ async function refreshNews() {
         { id: 'press-association', name: 'Press Association', url: 'https://www.pressassociation.com/' },
         { id: 'espn-brasil', name: 'ESPN Brasil', url: 'https://www.espn.com.br/espn/rss/news' },
         { id: 'esporte-news-mundo', name: 'Esporte News Mundo', url: 'https://esportenewsmundo.com.br/feed' },
-        { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' }
+        { id: 'maquina-do-esporte', name: 'Máquina do Esporte', url: 'https://maquinadoesporte.com.br/feed' },
+        { id: 'bbc-news-video', name: 'BBC News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA' },
+        { id: 'ap-video', name: 'Associated Press — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA' },
+        { id: 'reuters-video', name: 'Reuters — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ' },
+        { id: 'sky-news-video', name: 'Sky News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCkFclpi8U9VJjfxLYoms7Aw' },
+        { id: 'dw-news-video', name: 'DW News — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCbbS1GE942k3UVqpLklyhIA' },
+        { id: 'aljazeera-video', name: 'Al Jazeera — Vídeo (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfiwzLy-8yKzIbsmZTzxDgw' }
     ];
 
     const fetchSource = async (source) => {
@@ -533,6 +545,10 @@ function extractImg(html) {
 }
 
 function extractVideo(item) {
+    // 0. Link do próprio item (ex.: RSS de canal do YouTube traz watch/shorts na URL)
+    const linkMatch = ((item && item.link) || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+    if (linkMatch) return { type: 'youtube', id: linkMatch[1] };
+
     if (item.media) {
         const contents = Array.isArray(item.media.content) ? item.media.content : [item.media.content];
         for (const c of contents) {
