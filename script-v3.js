@@ -1,0 +1,426 @@
+// --- CONFIGURAÇÃO ---
+const HARDCODED_WEATHER_KEY = '70ade7bd675907645ae4a62fe903f525';
+
+// Configuration State
+let settings = JSON.parse(localStorage.getItem('dooh_settings')) || {
+    interval: 15,
+    weatherCity: 'Rio de Janeiro',
+    weatherKey: HARDCODED_WEATHER_KEY,
+    activeSources: ['mdic-comercio', 'valor-comercio', 'wto-news', 'gnews-comex', 'gnews-balanca', 'gnews-tarifas', 'gnews-agro-export', 'exame-comercio'],
+        sourceUrls: [
+            { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
+            { id: 'aljazeera', name: 'Al Jazeera - Internacional', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
+            { id: 'france24', name: 'France 24 - Internacional', url: 'https://www.france24.com/en/rss' },
+            { id: 'dw', name: 'Deutsche Welle - Mundo', url: 'https://rss.dw.com/xml/rss-en-all' },
+            { id: 'guardian-world', name: 'The Guardian - Mundo', url: 'https://www.theguardian.com/world/rss' },
+            { id: 'cnn-us', name: 'CNN - EUA', url: 'http://rss.cnn.com/rss/cnn_us.rss' },
+            { id: 'npr', name: 'NPR - EUA', url: 'https://feeds.npr.org/1001/rss.xml' },
+            { id: 'euronews', name: 'Euronews - Europa', url: 'https://pt.euronews.com/rss?level=vertical&name=news' },
+            { id: 'elpais', name: 'El País - Mundo', url: 'https://brasil.elpais.com/rss/brasil/portada.xml' }
+        ]
+};
+settings.interval = 15;
+
+// State Variables
+let newsItems = [];
+let currentIndex = 0;
+let progressInterval;
+
+// Elements
+const newsImg = document.getElementById('news-img');
+const newsVideo = document.getElementById('news-video');
+const newsVideoEmbed = document.getElementById('news-video-embed');
+const newsSource = document.getElementById('news-source');
+const newsTitle = document.getElementById('news-title');
+const newsSummary = document.getElementById('news-summary');
+const newsTranslation = document.getElementById('news-translation');
+const progressBar = document.getElementById('progress-bar');
+const loadingOverlay = document.getElementById('loading-overlay');
+
+async function init() {
+    console.log('Iniciando DOOH News Dashboard...');
+    
+    updateClock();
+    setInterval(updateClock, 1000);
+    
+    // Esconde loading imediatamente (não espera APIs)
+    setTimeout(hideLoading, 1000);
+
+    // Carrega dados em segundo plano, sem travar a tela
+    (async () => {
+        await Promise.allSettled([
+            fetchCurrencies(),
+            fetchWeather(),
+            refreshNews()
+        ]);
+    })().catch(() => {});
+
+    setInterval(fetchCurrencies, 300000);
+    setInterval(fetchWeather, 900000);
+    setInterval(refreshNews, 1800000);
+
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = loadVoices;
+    }
+}
+
+function hideLoading() {
+    if (loadingOverlay && loadingOverlay.style.display !== 'none') {
+        loadingOverlay.style.opacity = '0';
+        setTimeout(() => loadingOverlay.style.display = 'none', 500);
+    }
+}
+
+function loadVoices() {
+    // Prioridade para vozes naturais e de alta qualidade
+    const allVoices = window.speechSynthesis.getVoices();
+    // Procura por vozes Google ou Microsoft que soam melhor
+    voices = allVoices.filter(v => v.lang.includes('pt-BR'));
+    
+    // Tenta encontrar uma voz específica conhecida por ser boa
+    const premiumVoice = voices.find(v => v.name.includes('Google')) || 
+                        voices.find(v => v.name.includes('Maria')) ||
+                        voices.find(v => v.name.includes('Heloisa')) ||
+                        voices[0];
+    
+    if (premiumVoice) {
+        // Coloca a melhor voz no topo
+        voices = [premiumVoice, ...voices.filter(v => v !== premiumVoice)];
+    }
+}
+
+async function showBriefing() {
+    const briefingOverlay = document.getElementById('briefing-overlay');
+    const briefingList = document.getElementById('briefing-list');
+    if (!briefingOverlay || !briefingList) return;
+
+    const highlights = newsItems.slice(0, 5);
+    briefingList.innerHTML = '';
+    
+    let newsText = "Bom dia! Iniciando o sistema. Aqui estão os destaques das últimas notícias. ";
+    
+    highlights.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'briefing-item';
+        div.textContent = item.title;
+        briefingList.appendChild(div);
+        
+        // Adiciona à narração
+        newsText += `${index + 1}: ${item.title}. `;
+    });
+
+    briefingOverlay.style.display = 'flex';
+    briefingOverlay.style.opacity = '1';
+
+    // Locução de todas as notícias (Agora via clique para bypassar autoplay)
+    const btnBriefingSpeak = document.getElementById('btn-briefing-speak');
+    if (btnBriefingSpeak) {
+        btnBriefingSpeak.onclick = () => {
+            try {
+                const utterance = new SpeechSynthesisUtterance(newsText);
+                utterance.lang = 'pt-BR';
+                utterance.voice = voices[0];
+                utterance.rate = 1.0;
+                window.speechSynthesis.speak(utterance);
+                btnBriefingSpeak.style.display = 'none'; // Esconde após clicar
+            } catch(e) {}
+        };
+    }
+
+    // Aguardar 45 segundos para dar tempo de ler as 5 manchetes com folga
+    return new Promise(resolve => {
+    setTimeout(async () => {
+            briefingOverlay.style.opacity = '0';
+    setTimeout(async () => {
+                briefingOverlay.style.display = 'none';
+                resolve();
+            }, 800);
+        }, 45000);
+    });
+}
+
+function toggleSpeech() {
+    if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        updateSpeechUI(false);
+        return;
+    }
+    if (newsItems.length === 0) return;
+
+    const item = newsItems[currentIndex];
+    // Ao clicar manualmente, lê o título E o resumo completo
+    const text = `${item.title}. Detalhes: ${item.summary}`; 
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    utterance.rate = 0.95; // Um pouco mais lento para soar mais natural
+    
+    if (voices[0]) utterance.voice = voices[0];
+
+    utterance.onstart = () => updateSpeechUI(true);
+    utterance.onend = () => updateSpeechUI(false);
+    utterance.onerror = () => updateSpeechUI(false);
+    window.speechSynthesis.speak(utterance);
+}
+
+function updateSpeechUI(isSpeaking) {
+    // Botão de áudio foi removido — função mantida para compatibilidade
+}
+
+function stopSpeech() {
+    window.speechSynthesis.cancel();
+}
+
+async function fetchCurrencies() {
+    try {
+        const response = await fetchWithTimeout('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL', {}, 10000);
+        const data = await response.json();
+        document.getElementById('usd-rate').textContent = `R$ ${parseFloat(data.USDBRL.bid).toFixed(2)}`;
+        document.getElementById('eur-rate').textContent = `R$ ${parseFloat(data.EURBRL.bid).toFixed(2)}`;
+    } catch (e) { console.error('Erro moedas:', e); }
+}
+
+async function fetchWeather() {
+    const apiKey = settings.weatherKey || HARDCODED_WEATHER_KEY;
+    if (!apiKey) return;
+
+    const city = settings.weatherCity || 'Rio de Janeiro';
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&lang=pt_br&appid=${apiKey}`;
+
+    try {
+        const response = await fetchWithTimeout(url, {}, 10000);
+        const data = await response.json();
+        if (data.cod === 200) {
+            document.getElementById('weather-city').textContent = data.name;
+            document.getElementById('weather-temp').textContent = `${Math.round(data.main.temp)}°C`;
+            document.getElementById('weather-desc').textContent = data.weather[0].description;
+            const iconEl = document.getElementById('weather-icon');
+            iconEl.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            iconEl.style.display = 'block';
+        }
+    } catch (e) { console.error('Erro clima:', e); }
+}
+
+async function refreshNews() {
+    const sources = settings.sourceUrls && settings.sourceUrls.length > 0 ? settings.sourceUrls : [
+        { id: 'bbc-world', name: 'BBC News - Mundo', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' }
+    ];
+
+    const fetchSource = async (source) => {
+        try {
+            const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source.url)}`;
+            const response = await fetchWithTimeout(proxyUrl, {}, 12000);
+            const data = await response.json();
+            if (data.status === 'ok') {
+                return data.items.map(item => {
+                    const realImg = item.enclosure?.link || item.thumbnail || extractImg(item.content);
+                    const video = extractVideo(item);
+                    return {
+                        title: item.title,
+                        summary: cleanHTML(item.description || item.content),
+                        source: source.name,
+                        image: realImg || `https://picsum.photos/seed/${Math.random()}/1200/800`,
+                        hasRealImage: !!realImg,
+                        media: video,
+                        date: new Date(item.pubDate || Date.now()),
+                        link: item.link
+                    };
+                });
+            }
+        } catch (e) { console.error(`Erro ${source.name}:`, e); }
+        return [];
+    };
+
+    const results = await Promise.all(sources.map(fetchSource));
+    const allNews = results.flat();
+
+    if (allNews.length > 0) {
+        allNews.sort((a, b) => b.date - a.date);
+        newsItems = allNews.slice(0, 50);
+        startCycling();
+    }
+}
+
+function startCycling() {
+    if (progressInterval) clearInterval(progressInterval);
+    displayNews(currentIndex);
+    let timeLeft = settings.interval;
+    progressInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        const progress = ((settings.interval - timeLeft) / settings.interval) * 100;
+        if (progressBar) progressBar.style.width = `${progress}%`;
+        if (timeLeft <= 0) {
+            currentIndex = (currentIndex + 1) % newsItems.length;
+            displayNews(currentIndex);
+            timeLeft = settings.interval;
+        }
+    }, 100);
+}
+
+async function displayNews(index) {
+    const item = newsItems[index];
+    if (!item) return;
+
+    // Limpa mídia anterior
+    newsImg.style.display = 'none';
+    newsImg.classList.remove('ken-burns');
+    const bgImg = document.getElementById('news-img-bg');
+    if (bgImg) bgImg.style.display = 'none';
+    if (newsVideo) {
+        newsVideo.style.display = 'none';
+        newsVideo.pause();
+        newsVideo.src = '';
+    }
+    if (newsVideoEmbed) {
+        newsVideoEmbed.style.display = 'none';
+        newsVideoEmbed.src = '';
+    }
+    document.getElementById('news-container').classList.remove('has-featured-image');
+
+    const container = document.getElementById('news-container');
+    container.onclick = () => {
+        if (item.link) {
+            window.open(item.link, '_blank');
+        }
+    };
+    container.style.cursor = 'pointer';
+    container.style.opacity = '0.7';
+
+    setTimeout(async () => {
+        if (item.media) {
+            if (item.media.type === 'direct' && newsVideo) {
+                newsVideo.src = item.media.url;
+                newsVideo.style.display = 'block';
+                newsVideo.play().catch(() => {});
+            } else if ((item.media.type === 'youtube' || item.media.type === 'vimeo') && newsVideoEmbed) {
+                let embedUrl = '';
+                if (item.media.type === 'youtube') {
+                    embedUrl = `https://www.youtube.com/embed/${item.media.id}?autoplay=1&mute=1&loop=1&playlist=${item.media.id}`;
+                } else if (item.media.type === 'vimeo') {
+                    embedUrl = `https://player.vimeo.com/video/${item.media.id}?autoplay=1&muted=1&loop=1`;
+                }
+                newsVideoEmbed.src = embedUrl;
+                newsVideoEmbed.style.display = 'block';
+            }
+        } else {
+            newsImg.src = item.image;
+            if (bgImg) bgImg.src = item.image;
+            bgImg.style.display = 'block';
+
+            if (item.hasRealImage) {
+                container.classList.add('has-featured-image');
+            }
+            newsImg.style.display = 'block';
+            void newsImg.offsetWidth;
+            newsImg.classList.add('ken-burns');
+        }
+
+        newsSource.textContent = item.source;
+        newsTitle.textContent = item.title;
+        newsSummary.textContent = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+
+        // Tradução automática para português
+        const textToTranslate = item.summary.length > 250 ? item.summary.substring(0, 250) + '...' : item.summary;
+        const translated = await translateText(textToTranslate, 'pt');
+        if (translated && newsTranslation) {
+            newsTranslation.textContent = translated;
+            newsTranslation.style.display = 'block';
+        } else if (newsTranslation) {
+            newsTranslation.style.display = 'none';
+        }
+
+        container.style.opacity = '1';
+        container.classList.remove('fade-in');
+        void container.offsetWidth;
+        container.classList.add('fade-in');
+    }, 400);
+}
+
+function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('pt-BR');
+    document.getElementById('date').textContent = now.toLocaleDateString('pt-BR', { 
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' 
+    }).replace('.', '');
+}
+
+function cleanHTML(html) {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+}
+
+function extractImg(html) {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    const img = div.querySelector('img');
+    return img ? img.src : null;
+}
+
+function extractVideo(item) {
+    if (item.media) {
+        const contents = Array.isArray(item.media.content) ? item.media.content : [item.media.content];
+        for (const c of contents) {
+            if (c.type && c.type.startsWith('video') && c.url) return { type: 'direct', url: c.url };
+        }
+        if (item.media.thumbnail && item.media.thumbnail.url) {
+            // thumbnails são imagem, não vídeo, ignorar aqui
+        }
+    }
+
+    // 2. enclosure de vídeo
+    if (item.enclosure && item.enclosure.type && item.enclosure.type.startsWith('video') && item.enclosure.link) {
+        return { type: 'direct', url: item.enclosure.link };
+    }
+
+    // 3. links diretos de arquivo de vídeo no conteúdo/descrição
+    const html = item.content || item.description || '';
+    const directMatch = html.match(/https?:\/\/[^"'<>\s]+\.(mp4|webm|ogg|mov)([?#][^"'<>\s]*)?/i);
+    if (directMatch) return { type: 'direct', url: directMatch[0] };
+
+    // 4. YouTube
+    const ytMatch = html.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+    if (ytMatch) return { type: 'youtube', id: ytMatch[1] };
+
+    const ytEmbed = html.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/i);
+    if (ytEmbed) return { type: 'youtube', id: ytEmbed[1] };
+
+    // 5. Vimeo
+    const vimMatch = html.match(/vimeo\.com\/(\d+)/i);
+    if (vimMatch) return { type: 'vimeo', id: vimMatch[1] };
+
+    return null;
+}
+
+async function fetchWithTimeout(url, options = {}, ms = 10000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ms);
+    try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(timeout);
+        return response;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+async function translateText(text, target = 'pt') {
+    if (!text || text.length === 0) return '';
+    try {
+        // MyMemory API: gratuita, sem chave, suporta CORS
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${target}`;
+        const response = await fetchWithTimeout(url, {}, 10000);
+        const data = await response.json();
+        if (data && data.responseData && data.responseData.translatedText) {
+            return data.responseData.translatedText;
+        }
+        return '';
+    } catch (e) {
+        console.error('Erro tradução:', e);
+        return '';
+    }
+}
+
+init();
+
+
