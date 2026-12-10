@@ -31,6 +31,8 @@ const newsSummary = document.getElementById('news-summary');
 const newsTranslation = document.getElementById('news-translation');
 const progressBar = document.getElementById('progress-bar');
 const loadingOverlay = document.getElementById('loading-overlay');
+const btnNewsSpeak = document.getElementById('btn-news-speak');
+if (btnNewsSpeak) btnNewsSpeak.addEventListener('click', speakCurrentNewsInEnglish);
 
 async function init() {
     console.log('Iniciando DOOH News Dashboard...');
@@ -133,6 +135,30 @@ async function showBriefing() {
             }, 800);
         }, 45000);
     });
+}
+
+const NATURAL_ENGLISH_VOICE_NAMES = ['Google US English', 'Microsoft Zira', 'Microsoft Aria', 'Google UK English Male', 'Google UK English Female', 'Microsoft David', 'Microsoft Jenny'];
+
+function getNaturalEnglishVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    const enUS = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en-us'));
+    return enUS.find(v => NATURAL_ENGLISH_VOICE_NAMES.includes(v.name)) || enUS[0] || null;
+}
+
+function speakCurrentNewsInEnglish() {
+    if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        return;
+    }
+    if (newsItems.length === 0) return;
+    const item = newsItems[currentIndex];
+    if (!item) return;
+    const text = `${item.title}. ${item.summary}`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    const voice = getNaturalEnglishVoice();
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
 }
 
 function toggleSpeech() {
